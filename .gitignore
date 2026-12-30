@@ -1,0 +1,23 @@
+# Jupyter notebooks
+*.ipynb
+.ipynb_checkpoints/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Generated reports
+reports/
+
+# VS Code
+.vscode/
+
+/src/
