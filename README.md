@@ -19,6 +19,12 @@ flowchart TD
 
 The planner generates two questions. Tavily returns up to two results per question. The critic can request up to two more searches per round, for at most two additional rounds. The writer receives any remaining gaps even when the retry limit is reached.
 
+## Design decisions
+
+- **Why limit retries?** The critic can keep finding gaps. After two extra rounds, the writer reports what is still missing instead of requesting more searches.
+- **Why keep the question with each URL?** A single page can answer two different questions. The workflow keeps the first result for each question and URL pair, so both questions can use the same source.
+- **Why send different fields to each model call?** Long requests hit Groq’s token limit during development. The critic sees the question and snippet for each result. The writer also gets titles and URLs for citations. This reduces prompt size while keeping the full snippets in state.
+
 ## Run locally
 
 Install Python 3.12 and [uv](https://docs.astral.sh/uv/). Open this directory in VS Code and run in PowerShell.
@@ -58,8 +64,6 @@ Retries: 0
 - **graph.py** connects the nodes and compiles the graph.
 - **main.py** runs the workflow and saves the report.
 
-The critic receives only questions and snippets. The writer also receives titles and URLs. The state retains the scores and full returned snippets.
-
 ## Offline tests
 
 ```powershell
@@ -75,3 +79,19 @@ The tests run the graph with simulated provider responses. They cover direct com
 - The critic assesses coverage from search snippets. Review source links and verify claims before relying on a report.
 - Long results may still exceed provider limits. For a request-size error, reduce the number of results per query in nodes.py. For temporary rate limits, wait before retrying.
 - The model in config.py must support structured output using JSON Schema.
+
+## Roadmap
+
+These are proposed improvements. The current version runs from the command line.
+
+### Next steps
+
+- [ ] **Check citations.** Flag report links that do not appear in the search results. Test this with a report containing an invented URL. A matching URL alone cannot prove a claim.
+- [ ] **Manage token limits.** Estimate prompt size before each model call. If space is tight, keep evidence for each question and include new findings from follow-up searches.
+- [ ] **Show research progress.** Use `app.stream()` to display completed nodes, retry counts and the reason the workflow moved to the writer.
+- [ ] **Measure report quality.** Run a small set of sample topics before and after changes. Compare question coverage, citation accuracy and the number of searches used.
+
+### Later
+
+- [ ] **Review the plan.** Let users edit the planner’s questions before spending search credits.
+- [ ] **Add a web interface.** Expose the workflow through FastAPI and build a Streamlit page to preview and download the Markdown report.
